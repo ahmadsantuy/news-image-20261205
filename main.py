@@ -28,6 +28,7 @@ and competition.yaml):
   both caps (verified locally before submitting)
 """
 
+import hashlib
 import os
 import shutil
 import stat
@@ -69,6 +70,15 @@ def main() -> int:
     os.makedirs(output_dir, exist_ok=True)
     dest = os.path.join(output_dir, "entry.png")
     shutil.copyfile(src, dest)
+    # The grader runs the entry twice and the two runs must write the
+    # same bytes: prove the copy is byte-identical to the shipped image.
+    with open(src, "rb") as f:
+        src_hash = hashlib.sha256(f.read()).hexdigest()
+    with open(dest, "rb") as f:
+        dest_hash = hashlib.sha256(f.read()).hexdigest()
+    if src_hash != dest_hash:
+        print("copied entry.png does not match the shipped image", file=sys.stderr)
+        return 1
     os.chmod(dest, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
     print("wrote %s (%dx%d, %d bytes)" % (dest, width, height, size))
     return 0
